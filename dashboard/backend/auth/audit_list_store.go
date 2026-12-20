@@ -70,7 +70,7 @@ func auditLogListPredicate(options AuditLogListOptions) (string, []interface{}, 
 	predicates := make([]string, 0, 7)
 	args := make([]interface{}, 0, 16)
 	if options.Query != "" {
-		pattern := auditLogLikePattern(options.Query)
+		pattern := likeContainsPattern(options.Query)
 		predicates = append(predicates, `(
 			LOWER(COALESCE(user_id, '')) LIKE ? ESCAPE '\' OR
 			LOWER(action) LIKE ? ESCAPE '\' OR
@@ -194,7 +194,9 @@ func auditLogSingleStatusPredicate(status string) (string, []interface{}, error)
 	}
 }
 
-func auditLogLikePattern(value string) string {
+// likeContainsPattern is a LIKE pattern, for use with ESCAPE '\', that
+// matches text containing value, with value's %, _ and \ taken literally.
+func likeContainsPattern(value string) string {
 	replacer := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	return "%" + replacer.Replace(value) + "%"
 }
