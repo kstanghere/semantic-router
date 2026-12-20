@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -83,16 +84,16 @@ type OpenWebResponse struct {
 // ========================
 
 // cleanHTMLContent cleans HTML content and extracts plain text
-func cleanHTMLContent(html string) (title string, content string) {
+func cleanHTMLContent(page string) (title string, content string) {
 	// Extract title
-	titleMatch := titleTagPattern.FindStringSubmatch(html)
+	titleMatch := titleTagPattern.FindStringSubmatch(page)
 	if len(titleMatch) > 1 {
-		title = strings.TrimSpace(titleMatch[1])
+		title = strings.TrimSpace(html.UnescapeString(titleMatch[1]))
 	}
 	if title == "" {
-		h1Match := h1TagPattern.FindStringSubmatch(html)
+		h1Match := h1TagPattern.FindStringSubmatch(page)
 		if len(h1Match) > 1 {
-			title = strings.TrimSpace(h1Match[1])
+			title = strings.TrimSpace(html.UnescapeString(h1Match[1]))
 		}
 	}
 	if title == "" {
@@ -100,7 +101,7 @@ func cleanHTMLContent(html string) (title string, content string) {
 	}
 
 	// Remove script, style and other tags with content (Go regexp doesn't support backreferences, process separately)
-	content = scriptPattern.ReplaceAllString(html, "")
+	content = scriptPattern.ReplaceAllString(page, "")
 	content = stylePattern.ReplaceAllString(content, "")
 	content = navPattern.ReplaceAllString(content, "")
 	content = headerPattern.ReplaceAllString(content, "")
@@ -115,6 +116,10 @@ func cleanHTMLContent(html string) (title string, content string) {
 
 	// Remove all HTML tags
 	content = htmlTagsPattern.ReplaceAllString(content, " ")
+
+	// Decode character references (&amp;, &#39;, ...) only once the markup is
+	// gone, so an escaped "&lt;b&gt;" stays visible text instead of a tag.
+	content = html.UnescapeString(content)
 
 	// Clean whitespace characters
 	content = multiWhitespacePattern.ReplaceAllString(content, " ")
