@@ -24,8 +24,10 @@ func keywordBoundaryMatch(text string, start int, end int) bool {
 	return true
 }
 
+// A combining mark belongs to the letter before it, so it joins a word as
+// that letter does: Hindi "कम" is not a word of "कमी".
 func isBoundaryBlockingRune(r rune) bool {
-	return unicode.IsDigit(r) || (unicode.IsLetter(r) && !isUnspacedScript(r))
+	return unicode.IsDigit(r) || ((unicode.IsLetter(r) || unicode.IsMark(r)) && !isUnspacedScript(r))
 }
 
 // Khmer coeng and Myanmar virama are stored before the consonant they stack
